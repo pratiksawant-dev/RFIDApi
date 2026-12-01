@@ -1,4 +1,5 @@
 import {
+  applyLS000456DynamicTemplate,
   applyLS000728DynamicTemplate,
   generateClientPrn,
   prnBytesToString,
@@ -330,6 +331,80 @@ describe('LS000680 PRN generation', () => {
     expect(prn).toContain('"1000"');
     expect(prn).toContain(`${String.fromCharCode(14)}&SFRI322`);
     expect(prn).not.toContain("SFRI'322");
+  });
+});
+
+describe('LS000456 PRN generation', () => {
+  it('maps client Excel columns (TAG NOS, RUBY, EMERALD, CHAKRI) onto the stone lines', () => {
+    const bytes = require('fs').readFileSync('public/SMPHariPrint.prn');
+    const template = prnBytesToString(new Uint8Array(bytes));
+    const prn = applyLS000456DynamicTemplate(template, {
+      ProductCode: 'PLN',
+      VendorName: 'SMP',
+      GrossWt: '45.7',
+      NetWt: '42.82',
+      Description: '28803',
+      TagNos: '99999',
+      PurityName: '22K',
+      ItemCode: 'PLN05411',
+      Ruby: '15.15',
+      RPcs: '138',
+      Emerald: '1.83',
+      EPcs: '2',
+      Chakri: '8.04',
+      CkPcs: '335',
+    });
+
+    expect(prn).toContain('^FD28803^FS');
+    expect(prn).toContain('^FD45.700^FS');
+    expect(prn).toContain('^FD42.820^FS');
+    expect(prn).toContain('^FD138^FS');
+    expect(prn).toContain('^FDRB :^FS');
+    expect(prn).toContain('^FD15.15^FS');
+    expect(prn).toContain('^FD2^FS');
+    expect(prn).toContain('^FDEM :^FS');
+    expect(prn).toContain('^FD335^FS');
+    expect(prn).toContain('^FDCH :^FS');
+    expect(prn).toContain('^FD8.04^FS');
+    expect(prn).toContain('^RFW,H,1,2,1^FD2000^FS');
+    expect(prn).toContain('^RFW,H,2,8,1^FD504c4e3035343131^FS');
+  });
+
+  it('fills the SMP Hari label from public/SMPHariPrint.prn', () => {
+    const bytes = require('fs').readFileSync('public/SMPHariPrint.prn');
+    const template = prnBytesToString(new Uint8Array(bytes));
+    const prn = applyLS000456DynamicTemplate(template, {
+      ProductCode: 'PLN',
+      VendorName: 'SMP',
+      GrossWt: '36.64',
+      NetWt: '33.57',
+      Description: '28820',
+      PurityName: '22K',
+      ItemCode: 'PLN05411',
+      Stones: [
+        { StonePieces: '123', StoneName: 'Ruby', StoneWeight: '11.02' },
+        { StonePieces: '22', StoneName: 'Emerald', StoneWeight: '3.53' },
+        { StonePieces: '33', StoneName: 'CHALCEDONY', StoneWeight: '8.04' },
+      ],
+    });
+
+    expect(prn).toContain('^PW1181');
+    expect(prn).toContain('^FDPLN^FS');
+    expect(prn).toContain('^FDSMP^FS');
+    expect(prn).toContain('^FD36.640^FS');
+    expect(prn).toContain('^FD33.570^FS');
+    expect(prn).toContain('^FD28820^FS');
+    expect(prn).toContain('^FD22K^FS');
+    expect(prn).toContain('^FH\\^FDLA,PLN05411^FS');
+    expect(prn).toContain('^FDPLN05411^FS');
+    expect(prn).toContain('^FD01 NAVYA^FS');
+    expect(prn).toContain('^FD123^FS');
+    expect(prn).toContain('^FDRB :^FS');
+    expect(prn).toContain('^FD11.02^FS');
+    expect(prn).toContain('^FDEM :^FS');
+    expect(prn).toContain('^FDCH :^FS');
+    expect(prn).toContain('^RFW,H,1,2,1^FD2000^FS');
+    expect(prn).toContain('^RFW,H,2,8,1^FD504c4e3035343131^FS');
   });
 });
 

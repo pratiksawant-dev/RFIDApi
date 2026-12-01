@@ -1594,6 +1594,26 @@ const AddStock = () => {
     }
   };
 
+  const normalizeExcelHeader = (col) =>
+    String(col || '').toLowerCase().replace(/[\s_\-().]/g, '');
+
+  /** Row index columns such as S.NO / S. N O — not mapped to stock fields. */
+  const isSerialNumberExcelColumn = (col) => {
+    const key = normalizeExcelHeader(col);
+    return (
+      key === 'sno' ||
+      key === 'srno' ||
+      key === 'serialno' ||
+      key === 'serialnumber' ||
+      key === 'slno' ||
+      key === 'serial' ||
+      /^sno\d*$/.test(key)
+    );
+  };
+
+  const filterMappableExcelColumns = (columns) =>
+    (columns || []).filter((col) => !isSerialNumberExcelColumn(col));
+
   // Process Excel data with mappings (supports multiple stones/diamonds per row via StoneName_2, DiamondName_2, etc.)
   const processExcelDataWithMappings = (jsonData, mappings) => {
     const preview = [];
@@ -3380,8 +3400,8 @@ const AddStock = () => {
           return;
         }
 
-        // Extract Excel column names
-        const columns = Object.keys(jsonData[0] || {});
+        // Extract Excel column names (drop S.NO-style index columns from the mapper)
+        const columns = filterMappableExcelColumns(Object.keys(jsonData[0] || {}));
         setExcelColumns(columns);
         setRawExcelData(jsonData);
 
@@ -3390,7 +3410,7 @@ const AddStock = () => {
         formFields.forEach(field => {
           if (field.key === 'status') return;
           const colName = columns.find(col => {
-            const cLower = col.toLowerCase().replace(/[\s_\-()]/g, '');
+            const cLower = normalizeExcelHeader(col);
             const keyLower = field.key.toLowerCase().replace(/[\s_\-()]/g, '');
             const labelLower = field.label.toLowerCase().replace(/[\s_\-()]/g, '');
             return cLower === keyLower || cLower === labelLower || cLower === keyLower + 'id' || cLower + 'id' === keyLower;

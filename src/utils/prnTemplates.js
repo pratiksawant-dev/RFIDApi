@@ -1764,6 +1764,163 @@ export const prnBytesToString = (bytes) => {
   return content;
 };
 
+const formatSmpHariWeight = (value) => {
+  const n = parseFloat(value);
+  if (Number.isNaN(n)) return '0.000';
+  return n.toFixed(3);
+};
+
+const formatSmpHariStoneWeight = (value) => {
+  const n = parseFloat(value);
+  if (Number.isNaN(n)) return '';
+  return n.toFixed(2);
+};
+
+const smpHariStoneAbbrev = (name) => {
+  const text = String(name || '').trim().toUpperCase();
+  if (!text) return '';
+  if (text.length <= 3) return text;
+  const known = {
+    RUBY: 'RB',
+    EMERALD: 'EM',
+    DIAMOND: 'DI',
+    CHALCEDONY: 'CH',
+    SAPPHIRE: 'SA',
+    PEARL: 'PE',
+  };
+  if (known[text]) return known[text];
+  return text.slice(0, 2);
+};
+
+const smpHariPick = (item, keys) => {
+  for (const key of keys) {
+    const value = item?.[key];
+    if (value !== undefined && value !== null && String(value).trim() !== '') {
+      return value;
+    }
+  }
+  return '';
+};
+
+const buildSmpHariStoneLine = (pieces, code, weight) => ({
+  pieces: String(pieces ?? '').trim(),
+  code: `${String(code || '').trim()} :`.replace(/\s+:/, ' :'),
+  weight: formatSmpHariStoneWeight(weight),
+});
+
+/** Label order: Ruby, Emerald, Chakri — matches SMPHariPrint.prn and the client Excel (RUBY / EMERALD / CHAKRI). */
+const resolveSmpHariStones = (item) => {
+  const fromExcelColumns = [
+    buildSmpHariStoneLine(
+      smpHariPick(item, ['RubyPcs', 'RPcs', 'R_PCS', 'RPCS', 'rubyPcs']),
+      'RB',
+      smpHariPick(item, ['Ruby', 'RubyWt', 'ruby', 'rubyWt'])
+    ),
+    buildSmpHariStoneLine(
+      smpHariPick(item, ['EmeraldPcs', 'EPcs', 'E_PCS', 'EPCS', 'emeraldPcs']),
+      'EM',
+      smpHariPick(item, ['Emerald', 'EmeraldWt', 'emerald', 'emeraldWt'])
+    ),
+    buildSmpHariStoneLine(
+      smpHariPick(item, ['ChakriPcs', 'CkPcs', 'CK_PCS', 'CKPCS', 'chakriPcs']),
+      'CH',
+      smpHariPick(item, ['Chakri', 'ChakriWt', 'chakri', 'chakriWt'])
+    ),
+  ];
+  const hasExcelStone = fromExcelColumns.some((line) => line.pieces || line.weight);
+  if (hasExcelStone) return fromExcelColumns;
+
+  const list = Array.isArray(item?.Stones) ? item.Stones : (Array.isArray(item?.stones) ? item.stones : []);
+  return list.slice(0, 3).map((row) => ({
+    pieces: String(row?.StonePieces ?? row?.stonePieces ?? '').trim(),
+    code: `${smpHariStoneAbbrev(row?.StoneName ?? row?.stoneName ?? '')} :`,
+    weight: formatSmpHariStoneWeight(row?.StoneWeight ?? row?.stoneWeight ?? row?.TotalStoneWeight),
+  }));
+};
+
+const replaceSmpHariZplField = (prn, x, y, sampleValue, nextValue) => {
+  const safe = String(nextValue ?? '').replace(/[\^~\\]/g, ' ').trim();
+  return prn.replace(
+    `^FT${x},${y}^A0N,29,28^FH\\^CI28^FD${sampleValue}^FS^CI27`,
+  `^FT${x},${y}^A0N,29,28^FH\\^CI28^FD${safe}^FS^CI27`
+  ).replace(
+    `^FT${x},${y}^A0N,29,33^FH\\^CI28^FD${sampleValue}^FS^CI27`,
+    `^FT${x},${y}^A0N,29,33^FH\\^CI28^FD${safe}^FS^CI27`
+  );
+};
+
+const SMP_HARI_DEFAULT_STORE_NAME = '01 NAVYA';
+
+// LS000456 (SMP Hari) — layout from public/SMPHariPrint.prn.
+export const applyLS000456DynamicTemplate = (template, item) => {
+  const productCode = zplText(item?.ProductCode ?? item?.product_code ?? item?.productCode);
+  const vendor = zplText(item?.VendorName ?? item?.Vendor ?? item?.vendor_id ?? item?.VendorId);
+  const grossWt = formatSmpHariWeight(item?.GrossWt ?? item?.GrossWeight ?? item?.grosswt);
+  const netWt = formatSmpHariWeight(item?.NetWt ?? item?.NetWeight ?? item?.netwt);
+  const tagNumber = zplText(
+    smpHariPick(item, [
+      'Description',
+      'description',
+      'TagNos',
+      'TagNo',
+      'TAGNOS',
+      'TagNumber',
+      'tagNumber',
+      'RFIDCode',
+      'RFIDNumber',
+      'HallmarkAmount',
+    ])
+  );
+  const purity = zplText(item?.PurityName ?? item?.Purity ?? item?.purity);
+  const itemCode = zplText(item?.ItemCode ?? item?.Itemcode ?? item?.RFIDCode);
+  const storeName = zplText(SMP_HARI_DEFAULT_STORE_NAME);
+
+  let prn = template;
+  prn = replaceSmpHariZplField(prn, 19, 46, 'PLN', productCode);
+  prn = replaceSmpHariZplField(prn, 92, 46, 'SMP', vendor);
+  prn = replaceSmpHariZplField(prn, 92, 91, '36.640', grossWt);
+  prn = replaceSmpHariZplField(prn, 92, 137, '33.570', netWt);
+  prn = replaceSmpHariZplField(prn, 19, 180, '28820', tagNumber);
+  prn = replaceSmpHariZplField(prn, 118, 180, '22K', purity);
+  prn = replaceSmpHariZplField(prn, 234, 180, 'PLN05411', itemCode);
+  prn = replaceSmpHariZplField(prn, 625, 195, '01 NAVYA', storeName);
+  prn = prn.replace('^FH\\^FDLA,PLN05411^FS', `^FH\\^FDLA,${itemCode}^FS`);
+
+  const stoneRows = [
+    { y: 52, piecesX: 513, codeX: 566, weightX: 627, sample: { pieces: '123', code: 'RB :', weight: '11.02' } },
+    { y: 96, piecesX: 522, codeX: 563, weightX: 632, sample: { pieces: '22', code: 'EM :', weight: '3.53' } },
+    { y: 144, piecesX: 522, codeX: 563, weightX: 632, sample: { pieces: '33', code: 'CH :', weight: '8.04' } },
+  ];
+  const stones = resolveSmpHariStones(item);
+  stoneRows.forEach((row, index) => {
+    const stone = stones[index] || { pieces: '', code: '', weight: '' };
+    prn = replaceSmpHariZplField(prn, row.piecesX, row.y, row.sample.pieces, stone.pieces);
+    prn = replaceSmpHariZplField(prn, row.codeX, row.y, row.sample.code, stone.code);
+    prn = replaceSmpHariZplField(prn, row.weightX, row.y, row.sample.weight, stone.weight);
+  });
+
+  const epcItemCode = String(item?.ItemCode ?? item?.Itemcode ?? item?.RFIDCode ?? '').trim();
+  const { pcHex, byteCount, epcHex } = resolveDiamourEpc(epcItemCode);
+  const rfidWrite = `^RFW,H,1,2,1^FD${pcHex}^FS\n^RFW,H,2,${byteCount},1^FD${epcHex}^FS\n`;
+  if (prn.includes('^PQ1,0,1,Y')) {
+    prn = prn.replace('^PQ1,0,1,Y', `${rfidWrite}^PQ1,0,1,Y`);
+  } else {
+    prn = `${prn.trimEnd()}\n${rfidWrite}^PQ1,0,1,Y\n^XZ\n`;
+  }
+
+  return prn;
+};
+
+const loadSmpHariTemplateForPrn = () => {
+  if (typeof process !== 'undefined' && process.versions?.node) {
+    const fs = require('fs');
+    const path = require('path');
+    const filePath = path.join(process.cwd(), 'public/SMPHariPrint.prn');
+    return prnBytesToString(new Uint8Array(fs.readFileSync(filePath)));
+  }
+  return '';
+};
+
 export const applyLS000728DynamicTemplate = (template, item) => {
   const itemCode = String(item?.ItemCode || item?.RFIDCode || '').trim();
   const grossWeight = String(item?.GrossWt ?? item?.GrossWeight ?? item?.grosswt ?? item?.TWt ?? '0').trim();
@@ -1808,6 +1965,13 @@ export const generateClientPrn = (item, clientCode) => {
       return generateLS000677Prn(item);
     case 'LS000726':
       return generateLS000726Prn(item);
+    case 'LS000456': {
+      const template = loadSmpHariTemplateForPrn();
+      if (!template) {
+        throw new Error('LS000456 PRN template could not be loaded. Use SMPHariPrint.prn from the label screen.');
+      }
+      return applyLS000456DynamicTemplate(template, item);
+    }
     case 'LS000736':
       return generateLS000736Prn(item);
     case 'LS000443':

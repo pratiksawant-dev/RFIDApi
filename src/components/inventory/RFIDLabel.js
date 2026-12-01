@@ -33,6 +33,7 @@ import { rfidLabelService } from '../../services/rfidLabelService';
 import { useTranslation } from '../../hooks/useTranslation';
 import { useNotifications } from '../../context/NotificationContext';
 import {
+  applyLS000456DynamicTemplate,
   applyLS000728DynamicTemplate,
   generateClientPrn,
   prnBytesToString,
@@ -46,9 +47,10 @@ import { useLoading } from '../../App';
 
 const PAGE_SIZE_OPTIONS = [15, 30, 50, 100];
 const DEFAULT_PAGE_SIZE = 15;
-const PRN_ENABLED_CLIENT_CODES = ['LS000224', 'LS000428', 'LS000431', 'LS000443', 'LS000533', 'LS000544', 'LS000488','LS000551', 'LS000606', 'LS000680', 'LS000677', 'LS000726', 'LS000728', 'LS000736'];
+const PRN_ENABLED_CLIENT_CODES = ['LS000224', 'LS000428', 'LS000431', 'LS000443', 'LS000533', 'LS000544', 'LS000488','LS000551', 'LS000606', 'LS000680', 'LS000677', 'LS000726', 'LS000728', 'LS000736', 'LS000456'];
 const LS000431_PRN_FILE_PATH = `${process.env.PUBLIC_URL || ''}/DelhiOPNewFont.prn`;
 const LS000728_PRN_FILE_PATH = `${process.env.PUBLIC_URL || ''}/SMPUKLabel.prn`;
+const LS000456_PRN_FILE_PATH = `${process.env.PUBLIC_URL || ''}/SMPHariPrint.prn`;
 
 const getUniqueOptions = (data, field) => {
   if (!data || !Array.isArray(data)) return ['All'];
@@ -1216,6 +1218,16 @@ const RFIDLabel = () => {
       const buffer = await response.arrayBuffer();
       const templateContent = prnBytesToString(new Uint8Array(buffer));
       return applyLS000728DynamicTemplate(templateContent, item);
+    }
+    if (normalizedClientCode === 'LS000456') {
+      const response = await fetch(LS000456_PRN_FILE_PATH, { cache: 'no-store' });
+      if (!response.ok) {
+        throw new Error(`Failed to load PRN file for ${normalizedClientCode}`);
+      }
+
+      const buffer = await response.arrayBuffer();
+      const templateContent = prnBytesToString(new Uint8Array(buffer));
+      return applyLS000456DynamicTemplate(templateContent, item);
     }
     if (normalizedClientCode !== 'LS000431') {
       return generateClientPrn(item, activeClientCode);
