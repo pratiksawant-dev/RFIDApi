@@ -195,6 +195,7 @@ describe('LS000677 PRN generation', () => {
     ProductCode: 'P',
     CategoryName: 'STK',
     DesignName: '228324',
+    Description: 'YES',
     PurityName: '14KT',
     Size: 'A',
     GrossWt: '1.010',
@@ -209,13 +210,13 @@ describe('LS000677 PRN generation', () => {
 
   it('reproduces the updated Oswal sample label and keeps the logo bytes', () => {
     const prn = generateClientPrn(sampleItem, 'LS000677');
-    const file = require('fs').readFileSync('public/Oswal_Image_new01.prn');
+    const file = require('fs').readFileSync('public/Oswal_Image_New03.prn');
     const original = Array.from(file, (byte) => String.fromCharCode(byte)).join('');
     const logoStart = original.indexOf('~LOGO;LOGO-0;PCX');
     const logoEnd = original.indexOf('~RASTEREND') + '~RASTEREND'.length;
 
     expect(prn.slice(logoStart, logoEnd)).toBe(original.slice(logoStart, logoEnd));
-    expect(prn).toContain('15;310;LOGO-0');
+    expect(prn).toContain('21;310;LOGO-0');
     expect(prn).toContain('~DELETE LOGO;LOGO-0');
     expect(prn).toContain('RFWTAG;64;EPC');
     expect(prn).toContain('16;H;*2000*');
@@ -224,7 +225,7 @@ describe('LS000677 PRN generation', () => {
     expect(prn).toContain('"0.960"');
     expect(prn).toContain('INV;POINT;93;647;7;7;"14KT:"');
     expect(prn).toContain('INV;POINT;93;594;7;7;""');
-    expect(prn).toContain('INV;POINT;93;502;7;7;""');
+    expect(prn).toContain('INV;POINT;93;502;7;7;"YES"');
     expect(prn).toContain('"46/0.620"');
     expect(prn).toContain('"DESIRE"');
     expect(prn).toContain('"STK"');
@@ -262,7 +263,7 @@ describe('LS000677 PRN generation', () => {
     expect(prn).toContain('"GOLD"');
     expect(prn).toContain('INV;POINT;93;647;7;7;"18KT:"');
     expect(prn).toContain('INV;POINT;93;594;7;7;""');
-    expect(prn).toContain('INV;POINT;93;502;7;7;""');
+    expect(prn).toContain('INV;POINT;93;502;7;7;"-"');
     expect(prn).not.toContain('"RG"');
     expect(prn).not.toContain('"1001"');
     expect(prn).toContain('"18KT:"');

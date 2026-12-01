@@ -34,6 +34,7 @@ import { useTranslation } from '../../hooks/useTranslation';
 import { useNotifications } from '../../context/NotificationContext';
 import {
   applyLS000456DynamicTemplate,
+  applyLS000677DynamicTemplate,
   applyLS000728DynamicTemplate,
   generateClientPrn,
   prnBytesToString,
@@ -51,6 +52,7 @@ const PRN_ENABLED_CLIENT_CODES = ['LS000224', 'LS000428', 'LS000431', 'LS000443'
 const LS000431_PRN_FILE_PATH = `${process.env.PUBLIC_URL || ''}/DelhiOPNewFont.prn`;
 const LS000728_PRN_FILE_PATH = `${process.env.PUBLIC_URL || ''}/SMPUKLabel.prn`;
 const LS000456_PRN_FILE_PATH = `${process.env.PUBLIC_URL || ''}/SMPHariPrint.prn`;
+const LS000677_PRN_FILE_PATH = `${process.env.PUBLIC_URL || ''}/Oswal_Image_New03.prn`;
 
 const getUniqueOptions = (data, field) => {
   if (!data || !Array.isArray(data)) return ['All'];
@@ -1228,6 +1230,16 @@ const RFIDLabel = () => {
       const buffer = await response.arrayBuffer();
       const templateContent = prnBytesToString(new Uint8Array(buffer));
       return applyLS000456DynamicTemplate(templateContent, item);
+    }
+    if (normalizedClientCode === 'LS000677') {
+      const response = await fetch(LS000677_PRN_FILE_PATH, { cache: 'no-store' });
+      if (!response.ok) {
+        throw new Error(`Failed to load PRN file for ${normalizedClientCode}`);
+      }
+
+      const buffer = await response.arrayBuffer();
+      const templateContent = prnBytesToString(new Uint8Array(buffer));
+      return applyLS000677DynamicTemplate(templateContent, item);
     }
     if (normalizedClientCode !== 'LS000431') {
       return generateClientPrn(item, activeClientCode);
