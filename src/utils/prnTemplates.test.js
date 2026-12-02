@@ -473,6 +473,31 @@ describe('LS000726 PRN generation', () => {
     expect(prn).toContain('^RFW,H,2,6,1^FD00444d303031^FS');
   });
 
+  it('prints certificate from Diamonds[].Certificate when top-level diamond certificate is null', () => {
+    const prn = generateClientPrn(
+      {
+        ItemCode: 'DMR1001',
+        ProductCode: 'DA-34',
+        TotalDiamondWeight: '2.500',
+        DiamondCertificate: null,
+        PurityName: '18k YG',
+        TotalStoneWeight: '0.500',
+        MRP: '3450',
+        Diamonds: [
+          {
+            DiamondClarity: 'D/VVS2',
+            Certificate: 'LG803616868',
+          },
+        ],
+      },
+      'LS000726'
+    );
+
+    expect(prn).toContain('^FDLG803616868^FS');
+    expect(prn).toContain('^FDDMR1001^FS');
+    expect(prn).toContain('^FDDA-34^FS');
+  });
+
   it('matches the client RFID encoder for short and long item codes', () => {
     const dm = generateClientPrn({ ItemCode: 'DM' }, 'LS000726');
     const dm1 = generateClientPrn({ ItemCode: 'DM1' }, 'LS000726');

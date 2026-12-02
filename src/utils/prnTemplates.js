@@ -1704,8 +1704,10 @@ const resolveDiamourColourClarity = (item) => {
 
 const resolveDiamourCertificate = (item) => {
   const row = diamourDiamondRows(item)[0];
-  return pickText(item, ['DiamondCertificate', 'CertificateNumber', 'CertificateNo', 'CertNo', 'Certificate'])
-    || zplText(row?.DiamondCertificate || row?.CertificateNo);
+  return (
+    pickText(item, ['DiamondCertificate', 'CertificateNumber', 'CertificateNo', 'CertNo', 'Certificate'])
+    || pickText(row, ['DiamondCertificate', 'Certificate', 'CertificateNo', 'CertNo'])
+  );
 };
 
 // Zebra ^RFW — same rules as client encoder: ASCII hex, pad to 16-bit words, PC = words << 11.
