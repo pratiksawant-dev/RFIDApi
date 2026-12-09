@@ -1394,18 +1394,22 @@ const firstFilledText = (...values) => {
   return '';
 };
 
-// ASCII EPC sized to the item code, with a 48-bit (3-word) minimum.
-// A 4-character code such as GL31 is only 32 bits; this printer does not inventory that.
+// EPC follows the item-code hex. Pad only until the hex length is a multiple of 4.
+// MSP11 -> 48 bits *1800* / *004D53503131*. GL31 -> 32 bits *1000* / *474C3331*.
 const resolveLS000677EpcMemory = (itemCode) => {
-  let epcHex = stringToHex(String(itemCode || '').trim());
+  let epcHex = stringToHex(String(itemCode || '').trim()).replace(/[^0-9A-F]/g, '');
   if (!epcHex) {
-    return { epcBits: 48, pcValue: '*1800*', epcHex: '000000000000' };
+    return { epcBits: 32, pcValue: '*1000*', epcHex: '00000000' };
   }
 
-  const words = Math.max(3, Math.ceil(epcHex.length / 4));
-  const epcBits = words * 16;
-  epcHex = epcHex.padStart(words * 4, '0');
-  const pcValue = `*${(words << 11).toString(16).toUpperCase().padStart(4, '0')}*`;
+  if (epcHex.length % 4 !== 0) {
+    const padLength = 4 - (epcHex.length % 4);
+    epcHex = epcHex.padStart(epcHex.length + padLength, '0');
+  }
+
+  const epcBits = (epcHex.length / 2) * 8;
+  const epcWords = epcBits / 16;
+  const pcValue = `*${(epcWords << 11).toString(16).toUpperCase().padStart(4, '0')}*`;
   return { epcBits, pcValue, epcHex };
 };
 

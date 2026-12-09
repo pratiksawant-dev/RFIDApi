@@ -281,13 +281,22 @@ describe('LS000677 PRN generation', () => {
     expect(prn.match(/"MP-00999"/g)).toHaveLength(1);
   });
 
-  it('pads a 4-character item code to the 48-bit EPC minimum', () => {
+  it('writes a 4-character item code as a 32-bit EPC', () => {
     const prn = generateClientPrn({ ItemCode: 'GL31' }, 'LS000677');
+
+    expect(prn).toContain('16;H;*1000*');
+    expect(prn).toContain('RFWTAG;32;EPC');
+    expect(prn).toContain('32;H;*474C3331*');
+    expect(prn).not.toContain('RFWTAG;48;EPC');
+    expect(prn).not.toContain('*0000474C3331*');
+  });
+
+  it('pads MSP11 only up to the next 4-hex boundary', () => {
+    const prn = generateClientPrn({ ItemCode: 'MSP11' }, 'LS000677');
 
     expect(prn).toContain('16;H;*1800*');
     expect(prn).toContain('RFWTAG;48;EPC');
-    expect(prn).toContain('48;H;*0000474C3331*');
-    expect(prn).not.toContain('RFWTAG;32;EPC');
+    expect(prn).toContain('48;H;*004D53503131*');
   });
 });
 
