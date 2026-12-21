@@ -1567,6 +1567,12 @@ const isLS000677NoFlag = (value) => {
   return text === 'NO' || text === 'N' || text === 'FALSE' || text === '0';
 };
 
+const isLS000677DiamondGoldHuidFlag = (value) => {
+  const text = String(value ?? '').trim();
+  if (!text) return false;
+  return isLS000677YesFlag(text) || isLS000677NoFlag(text) || /^huid\.?(yes|no)?$/i.test(text);
+};
+
 const resolveLS000677DiamondGoldHuidLine = (item) => {
   const purity = firstFilledText(item.PurityName, item.Purity, item.purity);
   const huidCode = firstFilledText(item.HUIDCode, item.HUID, item.huid, item.huidCode);
@@ -1582,6 +1588,19 @@ const resolveLS000677DiamondGoldHuidLine = (item) => {
     return 'HUID.YES';
   }
   return 'HUID.NO';
+};
+
+// Center of the Diamond Gold label prints metal purity, not the HUID description.
+const resolveLS000677DiamondGoldPurityLine = (item) => {
+  const purity = firstFilledText(item.PurityName, item.Purity, item.purity, item.purity_id);
+  if (purity && !isLS000677DiamondGoldHuidFlag(purity)) return purity;
+  return firstFilledText(item.DesignName, item.Design, item.design, item.design_id);
+};
+
+const resolveLS000677DiamondGoldHuidPrintLine = (item) => {
+  const description = resolveLS000677DiamondGoldHm(item);
+  if (description) return `HUID.${description}`;
+  return resolveLS000677DiamondGoldHuidLine(item);
 };
 
 const resolveLS000677DiamondGoldCertificate = (item) => {
@@ -1636,7 +1655,9 @@ const loadLS000677DiamondTemplateForPrn = () => {
 };
 
 // LS000677 Diamond Gold — layout from public/OswalDiamondNew01.prn.
-// Gold Wt is stored in HallmarkAmount; HM is stored in Description.
+// Gold Wt is stored in HallmarkAmount; HM / HUID description is stored in Description.
+// Center prints purity. If Description is filled, print it after HUID. and skip YES.
+// If Description is empty, print HUID.YES or HUID.NO.
 export const applyLS000677DiamondGoldDynamicTemplate = (template, item) => {
   const itemCode = String(item.ItemCode || item.RFIDCode || '').trim();
   const { epcBits, pcValue, epcHex } = resolveLS000677DiamondGoldEpcMemory(itemCode);
@@ -1654,11 +1675,11 @@ export const applyLS000677DiamondGoldDynamicTemplate = (template, item) => {
   prn = replaceLS000677InvPointValue(prn, '85;719', grossWt);
   prn = replaceLS000677InvPointValue(prn, '51;719', diamondWt);
   prn = replaceLS000677InvPointValue(prn, '20;719', netWt);
-  prn = replaceLS000677InvPointValue(prn, '115;514', resolveLS000677DiamondGoldHuidLine(item));
+  prn = replaceLS000677InvPointValue(prn, '115;514', resolveLS000677DiamondGoldHuidPrintLine(item));
   prn = replaceLS000677InvPointValue(prn, '81;514', resolveLS000677DiamondGoldCertLine(item));
   prn = replaceLS000677InvPointValue(prn, '49;514', resolveLS000677DiamondGoldColourLine(item));
   prn = replaceLS000677InvPointValue(prn, '12;449', mrp);
-  prn = replaceLS000677InvPointValue(prn, '12;621', resolveLS000677DiamondGoldHm(item));
+  prn = replaceLS000677InvPointValue(prn, '12;621', resolveLS000677DiamondGoldPurityLine(item));
   return prn;
 };
 

@@ -322,9 +322,10 @@ describe('LS000677 Diamond Gold PRN generation', () => {
     GrossWt: '2.760',
     NetWt: '2.684',
     DiamondWt: '0.38160',
-    Description: '58.5',
+    Description: '',
     HallmarkAmount: '2.684',
-    PurityName: 'huid',
+    PurityName: '58.5',
+    HUIDCode: 'YES',
     DiamondCertificate: 'YES',
     DiamondColour: 'H',
     MRP: '22800',
@@ -359,7 +360,7 @@ describe('LS000677 Diamond Gold PRN generation', () => {
     expect(prn).not.toContain('MP-00413');
   });
 
-  it('prints HM from description and keeps Gold Wt on hallmark unused on the label', () => {
+  it('prints purity in the centre and HUID description after HUID', () => {
     const prn = generateClientPrn(
       {
         ItemCode: 'DLR285',
@@ -368,7 +369,7 @@ describe('LS000677 Diamond Gold PRN generation', () => {
         NetWt: '2.258',
         DiamondWt: '0.35',
         HallmarkAmount: '2.258',
-        Description: '58.5',
+        Description: '6ZLW4W',
         PurityName: '14kt',
         DiamondColour: 'H-I',
         DiamondClarity: 'V1',
@@ -382,11 +383,13 @@ describe('LS000677 Diamond Gold PRN generation', () => {
     expect(prn).toContain('"2.328"');
     expect(prn).toContain('"2.258"');
     expect(prn).toContain('"0.35000"');
-    expect(prn).toContain('"HUID.YES"');
+    expect(prn).toContain('INV;POINT;115;514;7;7;"HUID.6ZLW4W"');
+    expect(prn).not.toContain('HUID.YES');
     expect(prn).toContain('"CER.YES"');
     expect(prn).toContain('"CLR.H-I"');
     expect(prn).toContain('"21,000"');
-    expect(prn).toContain('INV;POINT;12;621;7;7;"58.5"');
+    expect(prn).toContain('INV;POINT;12;621;7;7;"14kt"');
+    expect(prn).not.toContain('INV;POINT;12;621;7;7;"6ZLW4W"');
     expect(prn).not.toContain('INV;POINT;12;621;7;7;"2.258"');
     expect(prn).toContain('16;H;*1800*');
     expect(prn).toContain('RFWTAG;48;EPC');
@@ -394,6 +397,48 @@ describe('LS000677 Diamond Gold PRN generation', () => {
     expect(prn).not.toContain('*1C00*');
     expect(prn).not.toContain('DLR614');
     expect(prn).not.toContain('22,800');
+  });
+
+  it('uses design as purity when the purity column only stores the HUID flag', () => {
+    const prn = generateClientPrn(
+      {
+        ItemCode: 'DLR285',
+        CategoryName: 'DIAMOND GOLD',
+        DesignName: '14kt',
+        PurityName: 'huid',
+        Description: '6ZLW4W',
+        DiamondCertificate: 'YES',
+        DiamondColour: 'H-I',
+        MRP: '21000',
+      },
+      'LS000677'
+    );
+
+    expect(prn).toContain('INV;POINT;12;621;7;7;"14kt"');
+    expect(prn).toContain('INV;POINT;115;514;7;7;"HUID.6ZLW4W"');
+    expect(prn).not.toContain('HUID.YES');
+    expect(prn).not.toContain('INV;POINT;12;621;7;7;"huid"');
+    expect(prn).not.toContain('INV;POINT;12;621;7;7;"6ZLW4W"');
+  });
+
+  it('prints HUID.YES only when description is empty', () => {
+    const prn = generateClientPrn(
+      {
+        ItemCode: 'DLR285',
+        CategoryName: 'DIAMOND GOLD',
+        PurityName: '14kt',
+        Description: '',
+        HUIDCode: 'YES',
+        DiamondCertificate: 'YES',
+        DiamondColour: 'H-I',
+        MRP: '21000',
+      },
+      'LS000677'
+    );
+
+    expect(prn).toContain('INV;POINT;115;514;7;7;"HUID.YES"');
+    expect(prn).toContain('INV;POINT;12;621;7;7;"14kt"');
+    expect(prn).not.toContain('6ZLW4W');
   });
 });
 
