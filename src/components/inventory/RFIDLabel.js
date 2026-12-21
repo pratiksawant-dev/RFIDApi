@@ -34,9 +34,11 @@ import { useTranslation } from '../../hooks/useTranslation';
 import { useNotifications } from '../../context/NotificationContext';
 import {
   applyLS000456DynamicTemplate,
+  applyLS000677DiamondGoldDynamicTemplate,
   applyLS000677DynamicTemplate,
   applyLS000728DynamicTemplate,
   generateClientPrn,
+  isLS000677DiamondGoldCategory,
   prnBytesToString,
 } from '../../utils/prnTemplates';
 import { parseJwtPayload, readClientCodeFromPayload } from '../../utils/jwtSession';
@@ -53,6 +55,7 @@ const LS000431_PRN_FILE_PATH = `${process.env.PUBLIC_URL || ''}/DelhiOPNewFont.p
 const LS000728_PRN_FILE_PATH = `${process.env.PUBLIC_URL || ''}/SMPUKLabel.prn`;
 const LS000456_PRN_FILE_PATH = `${process.env.PUBLIC_URL || ''}/SMPHariPrint.prn`;
 const LS000677_PRN_FILE_PATH = `${process.env.PUBLIC_URL || ''}/Oswal_Image_New03.prn`;
+const LS000677_DIAMOND_PRN_FILE_PATH = `${process.env.PUBLIC_URL || ''}/OswalDiamondNew01.prn`;
 
 const getUniqueOptions = (data, field) => {
   if (!data || !Array.isArray(data)) return ['All'];
@@ -539,8 +542,17 @@ const RFIDLabel = () => {
           DiamondWt: item.TotalDiamondWeight !== undefined && item.TotalDiamondWeight !== null ? item.TotalDiamondWeight : (item.DiamondWt || ''),
           DiamondPcs: item.TotalDiamondPieces !== undefined && item.TotalDiamondPieces !== null ? item.TotalDiamondPieces : (item.DiamondPcs || ''),
           DiamondAmount: item.TotalDiamondAmount !== undefined && item.TotalDiamondAmount !== null ? item.TotalDiamondAmount : (item.DiamondAmount || ''),
-          DiamondColour: item.DiamondColour || item.DiamondColor || '',
-          DiamondClarity: item.DiamondClarity || '',
+          DiamondColour: item.DiamondColour || item.DiamondColor || item.Diamonds?.[0]?.DiamondColour || '',
+          DiamondClarity: item.DiamondClarity || item.Diamonds?.[0]?.DiamondClarity || '',
+          DiamondCertificate:
+            item.DiamondCertificate ||
+            item.Certificate ||
+            item.Diamonds?.[0]?.DiamondCertificate ||
+            item.Diamonds?.[0]?.Certificate ||
+            '',
+          Description: item.Description ?? item.description ?? '',
+          MRP: item.MRP ?? item.mrp ?? item.Mrp ?? '',
+          HUIDCode: item.HUIDCode || item.HUID || item.huid || '',
           MakingPercentage: item.MakingPercentage !== undefined && item.MakingPercentage !== null ? item.MakingPercentage : '',
           MakingFixedAmt: item.MakingFixedAmt !== undefined && item.MakingFixedAmt !== null ? item.MakingFixedAmt : (item.MakingFixedAmt || ''),
           FixedAmt: item.MakingFixedAmt !== undefined && item.MakingFixedAmt !== null ? item.MakingFixedAmt : (item.FixedAmt || ''),
@@ -1232,14 +1244,18 @@ const RFIDLabel = () => {
       return applyLS000456DynamicTemplate(templateContent, item);
     }
     if (normalizedClientCode === 'LS000677') {
-      const response = await fetch(LS000677_PRN_FILE_PATH, { cache: 'no-store' });
+      const diamondGold = isLS000677DiamondGoldCategory(item);
+      const prnFilePath = diamondGold ? LS000677_DIAMOND_PRN_FILE_PATH : LS000677_PRN_FILE_PATH;
+      const response = await fetch(prnFilePath, { cache: 'no-store' });
       if (!response.ok) {
         throw new Error(`Failed to load PRN file for ${normalizedClientCode}`);
       }
 
       const buffer = await response.arrayBuffer();
       const templateContent = prnBytesToString(new Uint8Array(buffer));
-      return applyLS000677DynamicTemplate(templateContent, item);
+      return diamondGold
+        ? applyLS000677DiamondGoldDynamicTemplate(templateContent, item)
+        : applyLS000677DynamicTemplate(templateContent, item);
     }
     if (normalizedClientCode !== 'LS000431') {
       return generateClientPrn(item, activeClientCode);

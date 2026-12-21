@@ -1597,6 +1597,55 @@ const AddStock = () => {
   const normalizeExcelHeader = (col) =>
     String(col || '').toLowerCase().replace(/[\s_\-().]/g, '');
 
+  const excelHeaderAliases = {
+    Itemcode: ['tagno', 'tagnumber', 'tag', 'itemcode'],
+    product_id: ['itemname', 'productname', 'product'],
+    category_id: ['category', 'categoryname'],
+    grosswt: ['grwt', 'grosswt', 'gwt', 'grossweight'],
+    netwt: ['nwt', 'netwt', 'netweight'],
+    diamondweight: ['diawt', 'diamondwt', 'dwt', 'diaweight'],
+    MRP: ['mrp'],
+    vendor_id: ['supplier', 'vendor', 'vendorname'],
+    DiamondCertificate: ['certif', 'certificate', 'diacer', 'diamondcertificate'],
+    DiamondColour: ['colour', 'color', 'diamondcolour', 'diamondcolor'],
+    DiamondClarity: ['clarity', 'diamondclarity'],
+    DiamondName: ['diaitem', 'diamondname'],
+    DiamondSize: ['diasize', 'diamondsize'],
+    DiamondWeight: ['diawt1'],
+    DiamondSellRate: ['rate', 'diamondrate', 'diamondsellrate']
+  };
+
+  const ls000677ExcelHeaderAliases = {
+    HallmarkAmount: ['goldwt', 'goldweight', 'hallmark', 'hallmarkamount', 'hallmarkamt'],
+    description: ['hm', 'huid', 'huiddescription', 'description']
+  };
+
+  const isOswalDiamondGoldSheet = (columns) => {
+    const headers = (columns || []).map(normalizeExcelHeader);
+    return headers.includes('tagno') && headers.includes('goldwt') && headers.includes('hm');
+  };
+
+  const findExcelColumnForField = (field, columns, usedColumns, clientCode) => {
+    const keyLower = field.key.toLowerCase().replace(/[\s_\-()]/g, '');
+    const labelLower = field.label.toLowerCase().replace(/[\s_\-()]/g, '');
+    const exactMatch = columns.find((col) => {
+      if (usedColumns.has(col)) return false;
+      const cLower = normalizeExcelHeader(col);
+      return cLower === keyLower || cLower === labelLower || cLower === keyLower + 'id' || cLower + 'id' === keyLower;
+    });
+    if (exactMatch) return exactMatch;
+
+    const useOswalDiamondAliases =
+      (clientCode || '').trim().toUpperCase() === 'LS000677' || isOswalDiamondGoldSheet(columns);
+    const aliases = [
+      ...(excelHeaderAliases[field.key] || []),
+      ...((useOswalDiamondAliases && ls000677ExcelHeaderAliases[field.key]) || [])
+    ];
+    if (!aliases.length) return '';
+
+    return columns.find((col) => !usedColumns.has(col) && aliases.includes(normalizeExcelHeader(col))) || '';
+  };
+
   /** Row index columns such as S.NO / S. N O — not mapped to stock fields. */
   const isSerialNumberExcelColumn = (col) => {
     const key = normalizeExcelHeader(col);
@@ -1641,8 +1690,19 @@ const AddStock = () => {
     const isStoneField = (key) => getStoneBaseKey(key) !== null;
     const isDiamondField = (key) => getDiamondBaseKey(key) !== null;
 
+    const sheetColumns = (excelColumns && excelColumns.length)
+      ? excelColumns
+      : Object.keys(jsonData[0] || {});
+    const oswalDiamondGoldSheet = isOswalDiamondGoldSheet(sheetColumns);
+
     jsonData.forEach((row, index) => {
       const rowKeys = Object.keys(row || {});
+      const clientCode = String(userInfo?.ClientCode || '').trim().toUpperCase();
+      const tagNo = String(row['Tag No'] ?? row.Itemcode ?? row['Item Code'] ?? '').trim();
+      const itemName = String(row['Item Name'] ?? row.Product ?? '').trim();
+      if (oswalDiamondGoldSheet && !tagNo && !itemName) {
+        return;
+      }
       const product = {
         client_code: userInfo?.ClientCode || '',
         branch_id: '',
@@ -1873,6 +1933,11 @@ const AddStock = () => {
       }
       if (!product.counter_id && sharedData.counter_name) {
         product.counter_id = sharedData.counter_name;
+      }
+      if (oswalDiamondGoldSheet) {
+        if (!product.category_id && (clientCode === 'LS000677' || !mappings.category_id)) {
+          product.category_id = 'DIAMOND GOLD';
+        }
       }
 
       // Validate product
@@ -3407,16 +3472,14 @@ const AddStock = () => {
 
         // Auto-match columns to fields
         const initialMappings = {};
+        const usedColumns = new Set();
+        const clientCode = userInfo?.ClientCode || '';
         formFields.forEach(field => {
           if (field.key === 'status') return;
-          const colName = columns.find(col => {
-            const cLower = normalizeExcelHeader(col);
-            const keyLower = field.key.toLowerCase().replace(/[\s_\-()]/g, '');
-            const labelLower = field.label.toLowerCase().replace(/[\s_\-()]/g, '');
-            return cLower === keyLower || cLower === labelLower || cLower === keyLower + 'id' || cLower + 'id' === keyLower;
-          });
+          const colName = findExcelColumnForField(field, columns, usedColumns, clientCode);
           if (colName) {
             initialMappings[field.key] = colName;
+            usedColumns.add(colName);
           }
         });
         setFieldMappings(initialMappings);

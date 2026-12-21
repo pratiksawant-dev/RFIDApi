@@ -1507,6 +1507,16 @@ export const applyLS000677DynamicTemplate = (template, item) => {
 };
 
 const generateLS000677Prn = (item) => {
+  if (isLS000677DiamondGoldCategory(item)) {
+    const diamondTemplate = loadLS000677DiamondTemplateForPrn();
+    if (!diamondTemplate) {
+      throw new Error(
+        'LS000677 Diamond Gold PRN template could not be loaded. Use OswalDiamondNew01.prn from the label screen.'
+      );
+    }
+    return applyLS000677DiamondGoldDynamicTemplate(diamondTemplate, item);
+  }
+
   const template = loadLS000677TemplateForPrn();
   if (!template) {
     throw new Error(
@@ -1514,6 +1524,142 @@ const generateLS000677Prn = (item) => {
     );
   }
   return applyLS000677DynamicTemplate(template, item);
+};
+
+const normalizeLS000677Category = (item) =>
+  String(item?.CategoryName || item?.Category || item?.category || '')
+    .trim()
+    .toUpperCase()
+    .replace(/\s+/g, ' ');
+
+export const isLS000677DiamondGoldCategory = (item) =>
+  normalizeLS000677Category(item) === 'DIAMOND GOLD';
+
+const firstLS000677DiamondRow = (item) => {
+  if (Array.isArray(item?.Diamonds) && item.Diamonds[0]) return item.Diamonds[0];
+  if (Array.isArray(item?.diamonds) && item.diamonds[0]) return item.diamonds[0];
+  return null;
+};
+
+const resolveLS000677DiamondGoldEpcMemory = (itemCode) => resolveLS000677EpcMemory(itemCode);
+
+const formatLS000677DiamondGoldWeight5 = (value) => {
+  const n = parseFloat(value);
+  if (Number.isNaN(n)) return '0.00000';
+  return n.toFixed(5);
+};
+
+const formatLS000677DiamondGoldMrp = (value) => {
+  const raw = String(value ?? '').trim();
+  if (!raw) return '0';
+  const n = parseFloat(raw.replace(/,/g, ''));
+  if (Number.isNaN(n)) return raw;
+  return Math.round(n).toLocaleString('en-US');
+};
+
+const isLS000677YesFlag = (value) => {
+  const text = String(value ?? '').trim().toUpperCase();
+  return text === 'YES' || text === 'Y' || text === 'TRUE' || text === '1';
+};
+
+const isLS000677NoFlag = (value) => {
+  const text = String(value ?? '').trim().toUpperCase();
+  return text === 'NO' || text === 'N' || text === 'FALSE' || text === '0';
+};
+
+const resolveLS000677DiamondGoldHuidLine = (item) => {
+  const purity = firstFilledText(item.PurityName, item.Purity, item.purity);
+  const huidCode = firstFilledText(item.HUIDCode, item.HUID, item.huid, item.huidCode);
+  if (isLS000677NoFlag(purity) || isLS000677NoFlag(huidCode)) return 'HUID.NO';
+  const hmValue = firstFilledText(item.Description, item.description, item.HUIDDescription, item.huidDescription);
+  if (
+    isLS000677YesFlag(purity) ||
+    isLS000677YesFlag(huidCode) ||
+    /HUID/i.test(purity) ||
+    Boolean(huidCode) ||
+    Boolean(hmValue)
+  ) {
+    return 'HUID.YES';
+  }
+  return 'HUID.NO';
+};
+
+const resolveLS000677DiamondGoldCertificate = (item) => {
+  const diamond = firstLS000677DiamondRow(item);
+  return firstFilledText(
+    item.DiamondCertificate,
+    item.Certificate,
+    item.certificate,
+    item.DiaCertificates,
+    diamond?.DiamondCertificate,
+    diamond?.Certificate
+  );
+};
+
+const resolveLS000677DiamondGoldCertLine = (item) => {
+  const certificate = resolveLS000677DiamondGoldCertificate(item);
+  if (isLS000677NoFlag(certificate)) return 'CER.NO';
+  if (certificate) return 'CER.YES';
+  return 'CER.NO';
+};
+
+const resolveLS000677DiamondGoldColourLine = (item) => {
+  const diamond = firstLS000677DiamondRow(item);
+  const colour = firstFilledText(
+    item.DiamondColour,
+    item.DiamondColor,
+    item.diamondColour,
+    diamond?.DiamondColour,
+    diamond?.DiamondColor
+  );
+  return colour ? `CLR.${colour}` : 'CLR.';
+};
+
+// HM is stored in Description / HUID description for Diamond Gold.
+const resolveLS000677DiamondGoldHm = (item) =>
+  firstFilledText(item.Description, item.description, item.HUIDDescription, item.huidDescription);
+
+const replaceLS000677InvPointValue = (prn, point, nextValue) =>
+  prn.replace(
+    new RegExp(`(INV;POINT;${point};\\d+;\\d+;")([^"]*)(")`),
+    `$1${prnQuote(nextValue)}$3`
+  );
+
+const loadLS000677DiamondTemplateForPrn = () => {
+  if (typeof process !== 'undefined' && process.versions?.node) {
+    const fs = require('fs');
+    const path = require('path');
+    const filePath = path.join(process.cwd(), 'public/OswalDiamondNew01.prn');
+    return prnBytesToString(new Uint8Array(fs.readFileSync(filePath)));
+  }
+  return '';
+};
+
+// LS000677 Diamond Gold — layout from public/OswalDiamondNew01.prn.
+// Gold Wt is stored in HallmarkAmount; HM is stored in Description.
+export const applyLS000677DiamondGoldDynamicTemplate = (template, item) => {
+  const itemCode = String(item.ItemCode || item.RFIDCode || '').trim();
+  const { epcBits, pcValue, epcHex } = resolveLS000677DiamondGoldEpcMemory(itemCode);
+  const grossWt = formatWeight3(item.GrossWt ?? item.GrossWeight ?? item.grosswt);
+  const netWt = formatWeight3(item.NetWt ?? item.NetWeight ?? item.netwt);
+  const diamondWt = formatLS000677DiamondGoldWeight5(
+    item.DiamondWt ?? item.DiamondWeight ?? item.diamondweight ?? item.TotalDiamondWeight ?? 0
+  );
+  const mrp = formatLS000677DiamondGoldMrp(item.MRP ?? item.mrp ?? item.Mrp ?? 0);
+
+  let prn = template;
+  prn = prn.replace(/16;H;\*[0-9A-F]+\*/i, `16;H;${pcValue}`);
+  prn = prn.replace(/RFWTAG;\d+;EPC\r?\n\d+;H;\*[0-9A-F]+\*/, `RFWTAG;${epcBits};EPC\r\n${epcBits};H;*${epcHex}*`);
+  prn = replaceLS000677InvPointValue(prn, '113;781', itemCode);
+  prn = replaceLS000677InvPointValue(prn, '85;719', grossWt);
+  prn = replaceLS000677InvPointValue(prn, '51;719', diamondWt);
+  prn = replaceLS000677InvPointValue(prn, '20;719', netWt);
+  prn = replaceLS000677InvPointValue(prn, '115;514', resolveLS000677DiamondGoldHuidLine(item));
+  prn = replaceLS000677InvPointValue(prn, '81;514', resolveLS000677DiamondGoldCertLine(item));
+  prn = replaceLS000677InvPointValue(prn, '49;514', resolveLS000677DiamondGoldColourLine(item));
+  prn = replaceLS000677InvPointValue(prn, '12;449', mrp);
+  prn = replaceLS000677InvPointValue(prn, '12;621', resolveLS000677DiamondGoldHm(item));
+  return prn;
 };
 
 const amiraSources = (item) =>

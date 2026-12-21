@@ -298,6 +298,103 @@ describe('LS000677 PRN generation', () => {
     expect(prn).toContain('RFWTAG;48;EPC');
     expect(prn).toContain('48;H;*004D53503131*');
   });
+
+  it('keeps the existing Oswal layout for non Diamond Gold categories', () => {
+    const prn = generateClientPrn(
+      {
+        ...sampleItem,
+        CategoryName: 'GOLD',
+      },
+      'LS000677'
+    );
+
+    expect(prn).toContain('INV;POINT;93;731;7;7;"1.010"');
+    expect(prn).toContain('"DESIRE"');
+    expect(prn).not.toContain('HUID.YES');
+    expect(prn).not.toContain('+ Gold R');
+  });
+});
+
+describe('LS000677 Diamond Gold PRN generation', () => {
+  const diamondSample = {
+    ItemCode: 'DLR614',
+    CategoryName: 'DIAMOND GOLD',
+    GrossWt: '2.760',
+    NetWt: '2.684',
+    DiamondWt: '0.38160',
+    Description: '58.5',
+    HallmarkAmount: '2.684',
+    PurityName: 'huid',
+    DiamondCertificate: 'YES',
+    DiamondColour: 'H',
+    MRP: '22800',
+  };
+
+  it('reproduces the Diamond Gold sample label and keeps the logo bytes', () => {
+    const prn = generateClientPrn(diamondSample, 'LS000677');
+    const file = require('fs').readFileSync('public/OswalDiamondNew01.prn');
+    const original = Array.from(file, (byte) => String.fromCharCode(byte)).join('');
+    const logoStart = original.indexOf('~LOGO;LOGO-0;PCX');
+    const logoEnd = original.indexOf('END', logoStart);
+    const rasterEnd = original.indexOf('~CREATE;FORM-0;51');
+
+    expect(prn.slice(logoStart, rasterEnd)).toBe(original.slice(logoStart, rasterEnd));
+    expect(logoEnd).toBeGreaterThan(logoStart);
+    expect(prn).toContain('51;573;LOGO-0');
+    expect(prn).toContain('~DELETE LOGO;LOGO-0');
+    expect(prn).toContain('INV;POINT;113;781;8;8;"DLR614"');
+    expect(prn).toContain('INV;POINT;85;719;7;7;"2.760"');
+    expect(prn).toContain('INV;POINT;51;719;7;7;"0.38160"');
+    expect(prn).toContain('INV;POINT;20;719;7;7;"2.684"');
+    expect(prn).toContain('INV;POINT;115;514;7;7;"HUID.YES"');
+    expect(prn).toContain('INV;POINT;81;514;7;7;"CER.YES"');
+    expect(prn).toContain('INV;POINT;49;514;7;7;"CLR.H"');
+    expect(prn).toContain('INV;POINT;12;449;7;7;"22,800"');
+    expect(prn).toContain('INV;POINT;12;380;7;7;"+ Gold R"');
+    expect(prn).toContain('INV;POINT;12;621;7;7;"58.5"');
+    expect(prn).toContain('16;H;*1800*');
+    expect(prn).toContain('RFWTAG;48;EPC');
+    expect(prn).toContain('48;H;*444C52363134*');
+    expect(prn).not.toContain('0.38\\60');
+    expect(prn).not.toContain('MP-00413');
+  });
+
+  it('prints HM from description and keeps Gold Wt on hallmark unused on the label', () => {
+    const prn = generateClientPrn(
+      {
+        ItemCode: 'DLR285',
+        CategoryName: 'DIAMOND GOLD',
+        GrossWt: '2.328',
+        NetWt: '2.258',
+        DiamondWt: '0.35',
+        HallmarkAmount: '2.258',
+        Description: '58.5',
+        PurityName: '14kt',
+        DiamondColour: 'H-I',
+        DiamondClarity: 'V1',
+        DiamondCertificate: 'YES',
+        MRP: '21000',
+      },
+      'LS000677'
+    );
+
+    expect(prn).toContain('"DLR285"');
+    expect(prn).toContain('"2.328"');
+    expect(prn).toContain('"2.258"');
+    expect(prn).toContain('"0.35000"');
+    expect(prn).toContain('"HUID.YES"');
+    expect(prn).toContain('"CER.YES"');
+    expect(prn).toContain('"CLR.H-I"');
+    expect(prn).toContain('"21,000"');
+    expect(prn).toContain('INV;POINT;12;621;7;7;"58.5"');
+    expect(prn).not.toContain('INV;POINT;12;621;7;7;"2.258"');
+    expect(prn).toContain('16;H;*1800*');
+    expect(prn).toContain('RFWTAG;48;EPC');
+    expect(prn).toContain('48;H;*444C52323835*');
+    expect(prn).not.toContain('*1C00*');
+    expect(prn).not.toContain('DLR614');
+    expect(prn).not.toContain('22,800');
+  });
 });
 
 describe('LS000680 PRN generation', () => {
