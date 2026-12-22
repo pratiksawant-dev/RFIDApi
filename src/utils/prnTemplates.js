@@ -1507,6 +1507,16 @@ export const applyLS000677DynamicTemplate = (template, item) => {
 };
 
 const generateLS000677Prn = (item) => {
+  if (isLS000677KundanBanglesItem(item)) {
+    const kundanTemplate = loadLS000677KundanTemplateForPrn();
+    if (!kundanTemplate) {
+      throw new Error(
+        'LS000677 Kundan Bangles PRN template could not be loaded. Use OswalDiamond2.prn from the label screen.'
+      );
+    }
+    return applyLS000677KundanDynamicTemplate(kundanTemplate, item);
+  }
+
   if (isLS000677DiamondGoldCategory(item)) {
     const diamondTemplate = loadLS000677DiamondTemplateForPrn();
     if (!diamondTemplate) {
@@ -1534,6 +1544,23 @@ const normalizeLS000677Category = (item) =>
 
 export const isLS000677DiamondGoldCategory = (item) =>
   normalizeLS000677Category(item) === 'DIAMOND GOLD';
+
+const normalizeLS000677ItemName = (item) =>
+  String(
+    item?.ProductName ||
+      item?.ItemName ||
+      item?.itemName ||
+      item?.Product ||
+      item?.product_name ||
+      item?.Item_Name ||
+      ''
+  )
+    .trim()
+    .toUpperCase()
+    .replace(/\s+/g, ' ');
+
+export const isLS000677KundanBanglesItem = (item) =>
+  normalizeLS000677ItemName(item) === 'KUNDAN BANGLES';
 
 const firstLS000677DiamondRow = (item) => {
   if (Array.isArray(item?.Diamonds) && item.Diamonds[0]) return item.Diamonds[0];
@@ -1658,6 +1685,7 @@ const loadLS000677DiamondTemplateForPrn = () => {
 // Gold Wt is stored in HallmarkAmount; HM / HUID description is stored in Description.
 // Center prints purity. If Description is filled, print it after HUID. and skip YES.
 // If Description is empty, print HUID.YES or HUID.NO.
+// St Wt prints between D.Wt and N.Wt.
 export const applyLS000677DiamondGoldDynamicTemplate = (template, item) => {
   const itemCode = String(item.ItemCode || item.RFIDCode || '').trim();
   const { epcBits, pcValue, epcHex } = resolveLS000677DiamondGoldEpcMemory(itemCode);
@@ -1666,20 +1694,115 @@ export const applyLS000677DiamondGoldDynamicTemplate = (template, item) => {
   const diamondWt = formatLS000677DiamondGoldWeight5(
     item.DiamondWt ?? item.DiamondWeight ?? item.diamondweight ?? item.TotalDiamondWeight ?? 0
   );
+  const stoneWt = formatWeight3(
+    item.TotalStoneWeight ?? item.StoneWt ?? item.stonewt ?? item.StoneWeight ?? 0
+  );
   const mrp = formatLS000677DiamondGoldMrp(item.MRP ?? item.mrp ?? item.Mrp ?? 0);
 
   let prn = template;
   prn = prn.replace(/16;H;\*[0-9A-F]+\*/i, `16;H;${pcValue}`);
   prn = prn.replace(/RFWTAG;\d+;EPC\r?\n\d+;H;\*[0-9A-F]+\*/, `RFWTAG;${epcBits};EPC\r\n${epcBits};H;*${epcHex}*`);
-  prn = replaceLS000677InvPointValue(prn, '113;781', itemCode);
-  prn = replaceLS000677InvPointValue(prn, '85;719', grossWt);
-  prn = replaceLS000677InvPointValue(prn, '51;719', diamondWt);
-  prn = replaceLS000677InvPointValue(prn, '20;719', netWt);
-  prn = replaceLS000677InvPointValue(prn, '115;514', resolveLS000677DiamondGoldHuidPrintLine(item));
-  prn = replaceLS000677InvPointValue(prn, '81;514', resolveLS000677DiamondGoldCertLine(item));
-  prn = replaceLS000677InvPointValue(prn, '49;514', resolveLS000677DiamondGoldColourLine(item));
-  prn = replaceLS000677InvPointValue(prn, '12;449', mrp);
-  prn = replaceLS000677InvPointValue(prn, '12;621', resolveLS000677DiamondGoldPurityLine(item));
+  prn = replaceLS000677InvPointValue(prn, '117;781', itemCode);
+  prn = replaceLS000677InvPointValue(prn, '93;719', grossWt);
+  prn = replaceLS000677InvPointValue(prn, '63;719', diamondWt);
+  prn = replaceLS000677InvPointValue(prn, '38;719', stoneWt);
+  prn = replaceLS000677InvPointValue(prn, '14;719', netWt);
+  prn = replaceLS000677InvPointValue(prn, '111;514', resolveLS000677DiamondGoldHuidPrintLine(item));
+  prn = replaceLS000677InvPointValue(prn, '82;514', resolveLS000677DiamondGoldCertLine(item));
+  prn = replaceLS000677InvPointValue(prn, '52;514', resolveLS000677DiamondGoldColourLine(item));
+  prn = replaceLS000677InvPointValue(prn, '14;449', mrp);
+  prn = replaceLS000677InvPointValue(prn, '14;621', resolveLS000677DiamondGoldPurityLine(item));
+  return prn;
+};
+
+const firstLS000677StoneRow = (item) => {
+  if (Array.isArray(item?.Stones) && item.Stones[0]) return item.Stones[0];
+  if (Array.isArray(item?.stones) && item.stones[0]) return item.stones[0];
+  return null;
+};
+
+const formatLS000677KundanMrp = (value) => {
+  const raw = String(value ?? '').trim();
+  if (!raw) return '0';
+  const n = parseFloat(raw.replace(/,/g, ''));
+  if (Number.isNaN(n)) return raw;
+  return Number.isInteger(n) ? String(n) : String(n);
+};
+
+const resolveLS000677KundanHuid = (item) =>
+  firstFilledText(item.HUIDCode, item.HUID, item.huid, item.huidCode, item.Description, item.description);
+
+const resolveLS000677KundanHuidLine = (item) => {
+  const huid = resolveLS000677KundanHuid(item);
+  if (!huid) return 'HUID:';
+  return /^HUID:/i.test(huid) ? huid : `HUID:${huid}`;
+};
+
+const resolveLS000677KundanOr = (item) => {
+  const stone = firstLS000677StoneRow(item);
+  return firstFilledText(
+    item.OR,
+    item.Or,
+    item.or,
+    item.OtherRemark,
+    item.StoneDescription,
+    stone?.StoneDescription,
+    stone?.Description,
+    stone?.description
+  );
+};
+
+const resolveLS000677KundanOrLine = (item) => {
+  const value = resolveLS000677KundanOr(item);
+  if (!value) return 'o.r.';
+  return /^o\.r\./i.test(value) ? value : `o.r.${value}`;
+};
+
+const resolveLS000677KundanItemName = (item) =>
+  firstFilledText(
+    item.ProductName,
+    item.ItemName,
+    item.itemName,
+    item.Product,
+    item.product_name,
+    'KUNDAN BANGLES'
+  );
+
+const loadLS000677KundanTemplateForPrn = () => {
+  if (typeof process !== 'undefined' && process.versions?.node) {
+    const fs = require('fs');
+    const path = require('path');
+    const filePath = path.join(process.cwd(), 'public/OswalDiamond2.prn');
+    return prnBytesToString(new Uint8Array(fs.readFileSync(filePath)));
+  }
+  return '';
+};
+
+// LS000677 Kundan Bangles — layout from public/OswalDiamond2.prn.
+// Used only when Item Name is KUNDAN BANGLES. Other LS000677 labels stay unchanged.
+export const applyLS000677KundanDynamicTemplate = (template, item) => {
+  const itemCode = String(item.ItemCode || item.RFIDCode || '').trim();
+  const { epcBits, pcValue, epcHex } = resolveLS000677EpcMemory(itemCode);
+  const grossWt = formatWeight3(item.GrossWt ?? item.GrossWeight ?? item.grosswt);
+  const lessWt = formatWeight3(
+    item.TotalStoneWeight ?? item.StoneWt ?? item.stonewt ?? item.StoneWeight ?? item.LessWt ?? 0
+  );
+  const netWt = formatWeight3(item.NetWt ?? item.NetWeight ?? item.netwt);
+  const purity = firstFilledText(item.PurityName, item.Purity, item.purity, item.purity_id);
+  const mrp = formatLS000677KundanMrp(item.MRP ?? item.mrp ?? item.Mrp ?? 0);
+
+  let prn = template;
+  prn = prn.replace(/16;H;\*[0-9A-F]+\*/i, `16;H;${pcValue}`);
+  prn = prn.replace(/RFWTAG;\d+;EPC\r?\n\d+;H;\*[0-9A-F]+\*/, `RFWTAG;${epcBits};EPC\r\n${epcBits};H;*${epcHex}*`);
+  prn = replaceLS000677InvPointValue(prn, '117;781', itemCode);
+  prn = replaceLS000677InvPointValue(prn, '93;719', grossWt);
+  prn = replaceLS000677InvPointValue(prn, '63;719', lessWt);
+  prn = replaceLS000677InvPointValue(prn, '33;719', netWt);
+  prn = replaceLS000677InvPointValue(prn, '117;514', `St Rt : ${mrp}`);
+  prn = replaceLS000677InvPointValue(prn, '93;514', resolveLS000677KundanOrLine(item));
+  prn = replaceLS000677InvPointValue(prn, '69;514', resolveLS000677KundanHuidLine(item));
+  prn = replaceLS000677InvPointValue(prn, '45;514', resolveLS000677KundanItemName(item));
+  prn = replaceLS000677InvPointValue(prn, '14;621', purity);
   return prn;
 };
 

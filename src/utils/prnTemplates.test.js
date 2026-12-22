@@ -322,6 +322,7 @@ describe('LS000677 Diamond Gold PRN generation', () => {
     GrossWt: '2.760',
     NetWt: '2.684',
     DiamondWt: '0.38160',
+    StoneWt: '2.000',
     Description: '',
     HallmarkAmount: '2.684',
     PurityName: '58.5',
@@ -343,16 +344,18 @@ describe('LS000677 Diamond Gold PRN generation', () => {
     expect(logoEnd).toBeGreaterThan(logoStart);
     expect(prn).toContain('51;573;LOGO-0');
     expect(prn).toContain('~DELETE LOGO;LOGO-0');
-    expect(prn).toContain('INV;POINT;113;781;8;8;"DLR614"');
-    expect(prn).toContain('INV;POINT;85;719;7;7;"2.760"');
-    expect(prn).toContain('INV;POINT;51;719;7;7;"0.38160"');
-    expect(prn).toContain('INV;POINT;20;719;7;7;"2.684"');
-    expect(prn).toContain('INV;POINT;115;514;7;7;"HUID.YES"');
-    expect(prn).toContain('INV;POINT;81;514;7;7;"CER.YES"');
-    expect(prn).toContain('INV;POINT;49;514;7;7;"CLR.H"');
-    expect(prn).toContain('INV;POINT;12;449;7;7;"22,800"');
-    expect(prn).toContain('INV;POINT;12;380;7;7;"+ Gold R"');
-    expect(prn).toContain('INV;POINT;12;621;7;7;"58.5"');
+    expect(prn).toContain('INV;POINT;117;781;7;7;"DLR614"');
+    expect(prn).toContain('INV;POINT;93;719;7;7;"2.760"');
+    expect(prn).toContain('INV;POINT;63;719;7;7;"0.38160"');
+    expect(prn).toContain('INV;POINT;38;783;7;7;"St Wt:"');
+    expect(prn).toContain('INV;POINT;38;719;7;7;"2.000"');
+    expect(prn).toContain('INV;POINT;14;719;7;7;"2.684"');
+    expect(prn).toContain('INV;POINT;111;514;7;7;"HUID.YES"');
+    expect(prn).toContain('INV;POINT;82;514;7;7;"CER.YES"');
+    expect(prn).toContain('INV;POINT;52;514;7;7;"CLR.H"');
+    expect(prn).toContain('INV;POINT;14;449;7;7;"22,800"');
+    expect(prn).toContain('INV;POINT;14;380;7;7;"+ Gold R"');
+    expect(prn).toContain('INV;POINT;14;621;7;7;"58.5"');
     expect(prn).toContain('16;H;*1800*');
     expect(prn).toContain('RFWTAG;48;EPC');
     expect(prn).toContain('48;H;*444C52363134*');
@@ -368,6 +371,7 @@ describe('LS000677 Diamond Gold PRN generation', () => {
         GrossWt: '2.328',
         NetWt: '2.258',
         DiamondWt: '0.35',
+        StoneWt: '0.120',
         HallmarkAmount: '2.258',
         Description: '6ZLW4W',
         PurityName: '14kt',
@@ -383,14 +387,15 @@ describe('LS000677 Diamond Gold PRN generation', () => {
     expect(prn).toContain('"2.328"');
     expect(prn).toContain('"2.258"');
     expect(prn).toContain('"0.35000"');
-    expect(prn).toContain('INV;POINT;115;514;7;7;"HUID.6ZLW4W"');
+    expect(prn).toContain('INV;POINT;38;719;7;7;"0.120"');
+    expect(prn).toContain('INV;POINT;111;514;7;7;"HUID.6ZLW4W"');
     expect(prn).not.toContain('HUID.YES');
     expect(prn).toContain('"CER.YES"');
     expect(prn).toContain('"CLR.H-I"');
     expect(prn).toContain('"21,000"');
-    expect(prn).toContain('INV;POINT;12;621;7;7;"14kt"');
-    expect(prn).not.toContain('INV;POINT;12;621;7;7;"6ZLW4W"');
-    expect(prn).not.toContain('INV;POINT;12;621;7;7;"2.258"');
+    expect(prn).toContain('INV;POINT;14;621;7;7;"14kt"');
+    expect(prn).not.toContain('INV;POINT;14;621;7;7;"6ZLW4W"');
+    expect(prn).not.toContain('INV;POINT;14;621;7;7;"2.258"');
     expect(prn).toContain('16;H;*1800*');
     expect(prn).toContain('RFWTAG;48;EPC');
     expect(prn).toContain('48;H;*444C52323835*');
@@ -414,11 +419,11 @@ describe('LS000677 Diamond Gold PRN generation', () => {
       'LS000677'
     );
 
-    expect(prn).toContain('INV;POINT;12;621;7;7;"14kt"');
-    expect(prn).toContain('INV;POINT;115;514;7;7;"HUID.6ZLW4W"');
+    expect(prn).toContain('INV;POINT;14;621;7;7;"14kt"');
+    expect(prn).toContain('INV;POINT;111;514;7;7;"HUID.6ZLW4W"');
     expect(prn).not.toContain('HUID.YES');
-    expect(prn).not.toContain('INV;POINT;12;621;7;7;"huid"');
-    expect(prn).not.toContain('INV;POINT;12;621;7;7;"6ZLW4W"');
+    expect(prn).not.toContain('INV;POINT;14;621;7;7;"huid"');
+    expect(prn).not.toContain('INV;POINT;14;621;7;7;"6ZLW4W"');
   });
 
   it('prints HUID.YES only when description is empty', () => {
@@ -436,9 +441,125 @@ describe('LS000677 Diamond Gold PRN generation', () => {
       'LS000677'
     );
 
-    expect(prn).toContain('INV;POINT;115;514;7;7;"HUID.YES"');
-    expect(prn).toContain('INV;POINT;12;621;7;7;"14kt"');
+    expect(prn).toContain('INV;POINT;111;514;7;7;"HUID.YES"');
+    expect(prn).toContain('INV;POINT;14;621;7;7;"14kt"');
+    expect(prn).toContain('INV;POINT;38;783;7;7;"St Wt:"');
     expect(prn).not.toContain('6ZLW4W');
+  });
+});
+
+describe('LS000677 Kundan Bangles PRN generation', () => {
+  const kundanSample = {
+    ItemCode: 'KDB17',
+    ProductName: 'KUNDAN BANGLES',
+    CategoryName: 'Gold',
+    GrossWt: '59.100',
+    StoneWt: '1.050',
+    NetWt: '58.050',
+    PurityName: '22K',
+    MRP: '1400',
+    Description: 'FGHFDH',
+    Stones: [{ StoneName: 'STONES', StoneWeight: '1.050', Description: 'ABCD' }],
+  };
+
+  it('prints the Kundan Bangles layout only for that item name and keeps the logo bytes', () => {
+    const prn = generateClientPrn(kundanSample, 'LS000677');
+    const file = require('fs').readFileSync('public/OswalDiamond2.prn');
+    const original = Array.from(file, (byte) => String.fromCharCode(byte)).join('');
+    const logoStart = original.indexOf('~LOGO;LOGO-0;PCX');
+    const rasterEnd = original.indexOf('~CREATE;FORM-0;51');
+
+    expect(prn.slice(logoStart, rasterEnd)).toBe(original.slice(logoStart, rasterEnd));
+    expect(prn).toContain('51;573;LOGO-0');
+    expect(prn).toContain('INV;POINT;117;781;7;7;"KDB17"');
+    expect(prn).toContain('INV;POINT;93;719;7;7;"59.100"');
+    expect(prn).toContain('INV;POINT;63;783;7;7;"L.Wt : "');
+    expect(prn).toContain('INV;POINT;63;719;7;7;"1.050"');
+    expect(prn).toContain('INV;POINT;33;719;7;7;"58.050"');
+    expect(prn).toContain('INV;POINT;117;514;7;7;"St Rt : 1400"');
+    expect(prn).toContain('INV;POINT;93;514;7;7;"o.r.ABCD"');
+    expect(prn).toContain('INV;POINT;69;514;7;7;"HUID:FGHFDH"');
+    expect(prn).toContain('INV;POINT;45;514;7;7;"KUNDAN BANGLES"');
+    expect(prn).toContain('INV;POINT;21;514;7;7;"OSWAL JEWELLERS"');
+    expect(prn).toContain('INV;POINT;14;621;7;7;"22K"');
+    expect(prn).toContain('16;H;*1800*');
+    expect(prn).toContain('RFWTAG;48;EPC');
+    expect(prn).toContain('48;H;*004B44423137*');
+    expect(prn).not.toContain('HUID.YES');
+    expect(prn).not.toContain('D.Wt');
+    expect(prn).not.toContain('MP-00413');
+  });
+
+  it('fills another Kundan Bangles item without leaving the sample values', () => {
+    const prn = generateClientPrn(
+      {
+        ItemCode: 'KDB99',
+        ItemName: 'kundan bangles',
+        CategoryName: 'Gold',
+        GrossWt: '12.5',
+        TotalStoneWeight: '0.4',
+        NetWt: '12.1',
+        PurityName: '18K',
+        MRP: '2500',
+        HUIDCode: 'ZXCVBN',
+        OR: 'PQRS',
+      },
+      'LS000677'
+    );
+
+    expect(prn).toContain('"KDB99"');
+    expect(prn).toContain('"12.500"');
+    expect(prn).toContain('"0.400"');
+    expect(prn).toContain('"12.100"');
+    expect(prn).toContain('"St Rt : 2500"');
+    expect(prn).toContain('"o.r.PQRS"');
+    expect(prn).toContain('"HUID:ZXCVBN"');
+    expect(prn).toContain('"18K"');
+    expect(prn).toContain('48;H;*004B44423939*');
+    expect(prn).not.toContain('KDB17');
+    expect(prn).not.toContain('FGHFDH');
+    expect(prn).not.toContain('o.r.ABCD');
+    expect(prn).not.toContain('"22K"');
+  });
+
+  it('keeps the existing Gold and Diamond Gold layouts when the item name is not Kundan Bangles', () => {
+    const goldPrn = generateClientPrn(
+      {
+        ItemCode: 'MP-00413',
+        ProductName: 'DESIRE',
+        CategoryName: 'GOLD',
+        GrossWt: '1.010',
+        NetWt: '0.960',
+      },
+      'LS000677'
+    );
+    const diamondPrn = generateClientPrn(
+      {
+        ItemCode: 'DLR614',
+        ProductName: 'DIAMOND RING',
+        CategoryName: 'DIAMOND GOLD',
+        GrossWt: '2.760',
+        NetWt: '2.684',
+        DiamondWt: '0.38160',
+        StoneWt: '2.000',
+        PurityName: '58.5',
+        HUIDCode: 'YES',
+        DiamondCertificate: 'YES',
+        DiamondColour: 'H',
+        MRP: '22800',
+      },
+      'LS000677'
+    );
+
+    expect(goldPrn).toContain('"DESIRE"');
+    expect(goldPrn).toContain('INV;POINT;93;731;7;7;"1.010"');
+    expect(goldPrn).not.toContain('OSWAL JEWELLERS');
+    expect(goldPrn).not.toContain('L.Wt :');
+    expect(diamondPrn).toContain('INV;POINT;117;781;7;7;"DLR614"');
+    expect(diamondPrn).toContain('HUID.YES');
+    expect(diamondPrn).toContain('St Wt:');
+    expect(diamondPrn).not.toContain('KUNDAN BANGLES');
+    expect(diamondPrn).not.toContain('St Rt :');
   });
 });
 

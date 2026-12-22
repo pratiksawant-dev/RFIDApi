@@ -1603,6 +1603,7 @@ const AddStock = () => {
     category_id: ['category', 'categoryname'],
     grosswt: ['grwt', 'grosswt', 'gwt', 'grossweight'],
     netwt: ['nwt', 'netwt', 'netweight'],
+    stonewt: ['stnwt', 'stwt', 'stonewt', 'stoneweight', 'lesswt', 'lwt'],
     diamondweight: ['diawt', 'diamondwt', 'dwt', 'diaweight'],
     MRP: ['mrp'],
     vendor_id: ['supplier', 'vendor', 'vendorname'],
@@ -1612,12 +1613,17 @@ const AddStock = () => {
     DiamondName: ['diaitem', 'diamondname'],
     DiamondSize: ['diasize', 'diamondsize'],
     DiamondWeight: ['diawt1'],
-    DiamondSellRate: ['rate', 'diamondrate', 'diamondsellrate']
+    DiamondSellRate: ['rate', 'diamondrate', 'diamondsellrate'],
+    StoneName: ['stnitem', 'stonename', 'stoneitem'],
+    StoneWeight: ['stnwt', 'stoneweight'],
+    StoneRate: ['stnrate', 'stonerate'],
+    StoneDescription: ['stonedescription']
   };
 
   const ls000677ExcelHeaderAliases = {
     HallmarkAmount: ['goldwt', 'goldweight', 'hallmark', 'hallmarkamount', 'hallmarkamt'],
-    description: ['hm', 'huid', 'huiddescription', 'description']
+    description: ['hm', 'huid', 'huiddescription', 'description'],
+    StoneDescription: ['or', 'stonedescription', 'otherremark']
   };
 
   const isOswalDiamondGoldSheet = (columns) => {
@@ -1700,7 +1706,7 @@ const AddStock = () => {
       const clientCode = String(userInfo?.ClientCode || '').trim().toUpperCase();
       const tagNo = String(row['Tag No'] ?? row.Itemcode ?? row['Item Code'] ?? '').trim();
       const itemName = String(row['Item Name'] ?? row.Product ?? '').trim();
-      if (oswalDiamondGoldSheet && !tagNo && !itemName) {
+      if ((oswalDiamondGoldSheet || clientCode === 'LS000677') && !tagNo && !itemName) {
         return;
       }
       const product = {

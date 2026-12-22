@@ -36,9 +36,11 @@ import {
   applyLS000456DynamicTemplate,
   applyLS000677DiamondGoldDynamicTemplate,
   applyLS000677DynamicTemplate,
+  applyLS000677KundanDynamicTemplate,
   applyLS000728DynamicTemplate,
   generateClientPrn,
   isLS000677DiamondGoldCategory,
+  isLS000677KundanBanglesItem,
   prnBytesToString,
 } from '../../utils/prnTemplates';
 import { parseJwtPayload, readClientCodeFromPayload } from '../../utils/jwtSession';
@@ -56,6 +58,7 @@ const LS000728_PRN_FILE_PATH = `${process.env.PUBLIC_URL || ''}/SMPUKLabel.prn`;
 const LS000456_PRN_FILE_PATH = `${process.env.PUBLIC_URL || ''}/SMPHariPrint.prn`;
 const LS000677_PRN_FILE_PATH = `${process.env.PUBLIC_URL || ''}/Oswal_Image_New03.prn`;
 const LS000677_DIAMOND_PRN_FILE_PATH = `${process.env.PUBLIC_URL || ''}/OswalDiamondNew01.prn`;
+const LS000677_KUNDAN_PRN_FILE_PATH = `${process.env.PUBLIC_URL || ''}/OswalDiamond2.prn`;
 
 const getUniqueOptions = (data, field) => {
   if (!data || !Array.isArray(data)) return ['All'];
@@ -553,6 +556,15 @@ const RFIDLabel = () => {
           Description: item.Description ?? item.description ?? '',
           MRP: item.MRP ?? item.mrp ?? item.Mrp ?? '',
           HUIDCode: item.HUIDCode || item.HUID || item.huid || '',
+          ProductName: item.ProductName || item.ItemName || item.Product || item.productName || '',
+          StoneDescription:
+            item.StoneDescription ||
+            item.Stones?.[0]?.StoneDescription ||
+            item.Stones?.[0]?.Description ||
+            item.stones?.[0]?.StoneDescription ||
+            item.stones?.[0]?.Description ||
+            '',
+          OR: item.OR || item.Or || item.or || '',
           MakingPercentage: item.MakingPercentage !== undefined && item.MakingPercentage !== null ? item.MakingPercentage : '',
           MakingFixedAmt: item.MakingFixedAmt !== undefined && item.MakingFixedAmt !== null ? item.MakingFixedAmt : (item.MakingFixedAmt || ''),
           FixedAmt: item.MakingFixedAmt !== undefined && item.MakingFixedAmt !== null ? item.MakingFixedAmt : (item.FixedAmt || ''),
@@ -1244,8 +1256,13 @@ const RFIDLabel = () => {
       return applyLS000456DynamicTemplate(templateContent, item);
     }
     if (normalizedClientCode === 'LS000677') {
-      const diamondGold = isLS000677DiamondGoldCategory(item);
-      const prnFilePath = diamondGold ? LS000677_DIAMOND_PRN_FILE_PATH : LS000677_PRN_FILE_PATH;
+      const kundanBangles = isLS000677KundanBanglesItem(item);
+      const diamondGold = !kundanBangles && isLS000677DiamondGoldCategory(item);
+      const prnFilePath = kundanBangles
+        ? LS000677_KUNDAN_PRN_FILE_PATH
+        : diamondGold
+          ? LS000677_DIAMOND_PRN_FILE_PATH
+          : LS000677_PRN_FILE_PATH;
       const response = await fetch(prnFilePath, { cache: 'no-store' });
       if (!response.ok) {
         throw new Error(`Failed to load PRN file for ${normalizedClientCode}`);
@@ -1253,6 +1270,7 @@ const RFIDLabel = () => {
 
       const buffer = await response.arrayBuffer();
       const templateContent = prnBytesToString(new Uint8Array(buffer));
+      if (kundanBangles) return applyLS000677KundanDynamicTemplate(templateContent, item);
       return diamondGold
         ? applyLS000677DiamondGoldDynamicTemplate(templateContent, item)
         : applyLS000677DynamicTemplate(templateContent, item);
